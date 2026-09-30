@@ -1,0 +1,31 @@
+#Secret passwrds and keys
+.env
+
+#env and venv: python
+.venv/
+venv/
+env/
+
+#Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+#Local data, just for testing
+data/*.csv
+data/*.json
+!data/.gitkeep
+
+#n8n workflows
+n8n/.n8n/
+
+#OS and editor files
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+#Docker
+*.log
