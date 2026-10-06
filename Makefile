@@ -37,11 +37,11 @@ test:
 
 #Runs the data collection pipeline
 run:
-	.venv/bin/python -m crypto_pipeline.pipeline collect
+	PYTHONPATH=src .venv/bin/python -m crypto_pipeline.pipeline collect
 
 #Generates a summary of the collected data
 summarize:
-	.venv/bin/python -m crypto_pipeline.pipeline summarize
+	PYTHONPATH=src .venv/bin/python -m crypto_pipeline.pipeline summarize
 
 #Opens a psql shell connected to the database specified in the .env file
 psql:
