@@ -4,9 +4,9 @@ Usage:
     python -m crypto_pipeline.pipeline collect     # fetch current prices and save them
     python -m crypto_pipeline.pipeline summarize   # generate weekly summary with LLM
 
-These commands are run via `cron` on the host (see Makefile: `make run` / `make summarize`), 
-NOT from inside the n8n container —n8n does not have Python installed. n8n connects 
-to the same database (Supabase) with its own native Postgres node only 
+These commands are run via `cron` on the host (see Makefile: `make run` / `make summarize`),
+NOT from inside the n8n container —n8n does not have Python installed. n8n connects
+to the same database (Supabase) with its own native Postgres node only
 to monitor that these commands are indeed running, and alert if not
 """
 
@@ -95,7 +95,7 @@ def main() -> int:
             return run_collect()
         return run_summarize()
     except ConfigError as exc:
-        #Happens before logging is configured, so we use print
+        # Happens before logging is configured, so we use print
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 1
 

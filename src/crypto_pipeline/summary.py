@@ -1,5 +1,5 @@
 """Calculates weekly metrics from PostgreSQL and generates a summary in Spanish using an LLM (Anthropic)
-Important: raw rows are never sent to the model. Metrics are first calculated 
+Important: raw rows are never sent to the model. Metrics are first calculated
 in SQL/Python, and only those metrics are included in the prompt
 """
 
@@ -58,10 +58,14 @@ def compute_weekly_metrics(
     engine: Engine, period_start: datetime, period_end: datetime
 ) -> list[dict]:
     with engine.connect() as conn:
-        rows = conn.execute(
-            _WEEKLY_METRICS_SQL,
-            {"period_start": period_start, "period_end": period_end},
-        ).mappings().all()
+        rows = (
+            conn.execute(
+                _WEEKLY_METRICS_SQL,
+                {"period_start": period_start, "period_end": period_end},
+            )
+            .mappings()
+            .all()
+        )
 
     metrics = []
     for row in rows:
@@ -93,7 +97,9 @@ def compute_weekly_metrics(
 
 
 def _build_prompt(metrics: list[dict], period_start: datetime, period_end: datetime) -> str:
-    reference_currency = "usd" if any(m["currency"] == "usd" for m in metrics) else metrics[0]["currency"]
+    reference_currency = (
+        "usd" if any(m["currency"] == "usd" for m in metrics) else metrics[0]["currency"]
+    )
     ranked = sorted(
         (m for m in metrics if m["currency"] == reference_currency and m["pct_change"] is not None),
         key=lambda m: m["pct_change"],
@@ -135,7 +141,9 @@ def _build_prompt(metrics: list[dict], period_start: datetime, period_end: datet
     return "\n".join(lines)
 
 
-def generate_summary(metrics: list[dict], period_start: datetime, period_end: datetime, settings: Settings) -> str:
+def generate_summary(
+    metrics: list[dict], period_start: datetime, period_end: datetime, settings: Settings
+) -> str:
     if not settings.anthropic_api_key:
         raise SummaryError(
             "Missing ANTHROPIC_API_KEY in the .env. Without this key, the summary cannot be generated with the LLM"
@@ -156,7 +164,6 @@ def generate_summary(metrics: list[dict], period_start: datetime, period_end: da
 
     if not summary_text:
         raise SummaryError("The LLM returned an empty summary. Check the model response for errors")
-
 
     logger.info("Summary generated (%d characters).", len(summary_text))
     return summary_text

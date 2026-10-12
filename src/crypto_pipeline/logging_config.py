@@ -12,8 +12,8 @@ def setup_logging(level: str = "INFO") -> None:
     root = logging.getLogger()
     root.setLevel(level.upper())
 
-    #avoids duplicate handlers if setup_logging is called 
-    #more than once (for example, during tests)
+    # avoids duplicate handlers if setup_logging is called
+    # more than once (for example, during tests)
     if root.handlers:
         return
 

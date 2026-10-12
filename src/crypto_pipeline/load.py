@@ -44,8 +44,8 @@ _UPSERT_SUMMARY_SQL = text(
 
 
 def get_engine(settings: Settings) -> Engine:
-    #pool_pre_ping avoids errors from "idle" connections that many
-    #free Postgres providers (Supabase) close after a while of inactivity
+    # pool_pre_ping avoids errors from "idle" connections that many
+    # free Postgres providers (Supabase) close after a while of inactivity
     return create_engine(settings.database_url, pool_pre_ping=True)
 
 

@@ -1,6 +1,6 @@
 """Charge and validate the project configuration from environment variables
-All other code imports the configuration from this module instead of reading 
-`os.environ` directly, to have a single source of truth and fail fast if 
+All other code imports the configuration from this module instead of reading
+`os.environ` directly, to have a single source of truth and fail fast if
 something essential is missing
 """
 
@@ -49,8 +49,8 @@ class Settings:
     anthropic_api_key: str | None
     anthropic_model: str
 
-    #manual mapping coin_id -> symbol, because the CoinGecko "simple/price" endpoint
-    #from CoinGecko does not return the symbol (btc, eth, sol) directly
+    # manual mapping coin_id -> symbol, because the CoinGecko "simple/price" endpoint
+    # from CoinGecko does not return the symbol (btc, eth, sol) directly
     coin_symbols: dict[str, str] = field(
         default_factory=lambda: {
             "bitcoin": "BTC",
@@ -67,9 +67,7 @@ def load_settings() -> Settings:
         log_level=os.getenv("LOG_LEVEL", "INFO"),
         timezone=os.getenv("TZ", "America/Bogota"),
         database_url=_require("DATABASE_URL"),
-        coingecko_base_url=os.getenv(
-            "COINGECKO_BASE_URL", "https://api.coingecko.com/api/v3"
-        ),
+        coingecko_base_url=os.getenv("COINGECKO_BASE_URL", "https://api.coingecko.com/api/v3"),
         coingecko_api_key=os.getenv("COINGECKO_API_KEY") or None,
         coin_ids=_split_csv(os.getenv("CRYPTO_COIN_IDS", "bitcoin,ethereum,solana")),
         vs_currencies=_split_csv(os.getenv("CRYPTO_VS_CURRENCIES", "usd,cop")),

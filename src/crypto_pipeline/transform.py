@@ -32,7 +32,7 @@ def raw_json_to_dataframe(
 ) -> pd.DataFrame:
     """Flatten the CoinGecko JSON to one row per (coin_id, currency).
     `collected_at` is passed as a parameter (instead of using datetime.now()
-    here) so that ALL rows from the same pipeline run share exactly the same timestamp. 
+    here) so that ALL rows from the same pipeline run share exactly the same timestamp.
     This is what allows the UNIQUE constraint (coin_id, currency, collected_at)
     in the database to serve as real protection against duplicates.
     """
@@ -45,9 +45,7 @@ def raw_json_to_dataframe(
         for currency in settings.vs_currencies:
             price = values.get(currency)
             if price is None:
-                logger.warning(
-                    "Without price for %s in %s, skipping that row", coin_id, currency
-                )
+                logger.warning("Without price for %s in %s, skipping that row", coin_id, currency)
                 continue
 
             rows.append(

@@ -1,6 +1,6 @@
 """Transform the raw CoinGecko response into a tabular DataFrame
 One row per (coin_id, currency) combination, ready to validate and load into PostgreSQL.
-The `collected_at` timestamp is used to ensure that all rows from the same pipeline run share the same timestamp, 
+The `collected_at` timestamp is used to ensure that all rows from the same pipeline run share the same timestamp,
 allowing the UNIQUE constraint (coin_id, currency, collected_at) in the database to serve as a real protection against duplicates
 
 Extract data from the public CoinGecko API
@@ -51,10 +51,12 @@ def fetch_current_prices(settings: Settings) -> dict:
     }
     headers = {}
     if settings.coingecko_api_key:
-        #CoinGecko API uses this header for the free plan with a key
+        # CoinGecko API uses this header for the free plan with a key
         headers["x-cg-demo-api-key"] = settings.coingecko_api_key
 
-    logger.info("Consultando CoinGecko: coins=%s currencies=%s", settings.coin_ids, settings.vs_currencies)
+    logger.info(
+        "Consultando CoinGecko: coins=%s currencies=%s", settings.coin_ids, settings.vs_currencies
+    )
 
     try:
         response = requests.get(
@@ -79,7 +81,9 @@ def fetch_current_prices(settings: Settings) -> dict:
     data = response.json()
 
     if not data:
-        raise ExtractionError("CoinGecko returned an empty response. Check the API status or the request parameters")
+        raise ExtractionError(
+            "CoinGecko returned an empty response. Check the API status or the request parameters"
+        )
 
     missing = [coin for coin in settings.coin_ids if coin not in data]
     if missing:

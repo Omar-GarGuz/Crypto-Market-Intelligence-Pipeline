@@ -2,19 +2,21 @@
 Uses pandera to declare the rules explicitly and readably
 If something doesn't comply, it fails loudly instead of saving corrupt data
 """
+
 from __future__ import annotations
 
 import logging
 
 import pandas as pd
-import pandera as pa
-from pandera import Check, Column, DataFrameSchema
+import pandera.pandas as pa
+from pandera.pandas import Check, Column, DataFrameSchema
 
 logger = logging.getLogger(__name__)
 
 
 class ValidationError(RuntimeError):
     """Raised when the DataFrame does not meet the expected schema"""
+
 
 snapshot_schema = DataFrameSchema(
     {
@@ -27,7 +29,7 @@ snapshot_schema = DataFrameSchema(
         "change_24h_pct": Column(float, nullable=True, coerce=True),
         "collected_at": Column("datetime64[ns, UTC]", nullable=False, coerce=True),
     },
-    strict=True,  #reject any columns not explicitly listed in the schema
+    strict=True,  # reject any columns not explicitly listed in the schema
 )
 
 
