@@ -1,0 +1,172 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -384,
+        -32
+      ],
+      "id": "e5182a55-25ad-4787-8387-235b5143c75a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(\n  EXTRACT(EPOCH FROM (NOW() - MAX(collected_at))) / 3600,\n  9999\n)::float8 AS horas_sin_datos\nFROM crypto_market_snapshot;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -144,
+        -32
+      ],
+      "id": "74c87b35-5213-46c5-bbe6-4b1a6b976e1b",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "DjBW7xgdjR4gjWib",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a1dcbc31-ec52-4a72-a583-cd638f0efb88",
+              "leftValue": "={{ $json.horas_sin_datos }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        64,
+        -32
+      ],
+      "id": "931ba64a-7132-4851-b4aa-3dbcfd53f7ca",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        352,
+        32
+      ],
+      "id": "65374598-8cd0-45f9-8920-21c41ca907bc",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "chatId": "6175144308",
+        "text": "hi im conected",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        -144
+      ],
+      "id": "9d694022-80f0-49cf-96ac-143305bf4a2f",
+      "name": "Send a text message",
+      "webhookId": "914cfde7-bf9c-42f2-8e58-8bbf07e42d84",
+      "credentials": {
+        "telegramApi": {
+          "id": "nGvSmOPmeoGLoAMb",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "fad03530-586a-481c-800b-f72e3318f9bb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d9e0bc7400300a401fa17cf68b72305e6d21de1431c42c6f3e6f4b6fc7ce79fd"
+  },
+  "nodeGroups": [],
+  "id": "J55Wo6JvTw5uSvyT",
+  "tags": []
+}
