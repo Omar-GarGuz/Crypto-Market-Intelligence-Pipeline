@@ -46,8 +46,14 @@ class Settings:
     vs_currencies: list[str]
     request_timeout_seconds: int
 
+    # some of the llm that could be used, we could add or just delete what is not needed
     anthropic_api_key: str | None
     anthropic_model: str
+    gemini_api_key: str | None
+    gemini_model: str
+    groq_api_key: str | None
+    groq_model: str
+    llm_provider: str
 
     # manual mapping coin_id -> symbol, because the CoinGecko "simple/price" endpoint
     # from CoinGecko does not return the symbol (btc, eth, sol) directly
@@ -61,7 +67,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    """Builds a validated Settings object. Raises ConfigError if something is missing or malformed"""
+    """Build a validated Settings object."""
     return Settings(
         app_env=os.getenv("APP_ENV", "development"),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
@@ -72,6 +78,12 @@ def load_settings() -> Settings:
         coin_ids=_split_csv(os.getenv("CRYPTO_COIN_IDS", "bitcoin,ethereum,solana")),
         vs_currencies=_split_csv(os.getenv("CRYPTO_VS_CURRENCIES", "usd,cop")),
         request_timeout_seconds=int(os.getenv("REQUEST_TIMEOUT_SECONDS", "15")),
+        # some of the llm that could be used, we could add or just delete what is not needed
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
         anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001"),
+        gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite"),
+        groq_api_key=os.getenv("GROQ_API_KEY") or None,
+        groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+        llm_provider=os.getenv("LLM_PROVIDER", "anthropic").lower(),
     )

@@ -69,7 +69,16 @@ def run_summarize() -> int:
             period_start=period_start,
             period_end=period_end,
             summary_text=summary_text,
-            model_name=settings.anthropic_model,
+            # model selection
+            model_name=(
+                settings.gemini_model
+                if settings.llm_provider == "gemini"
+                else (
+                    settings.groq_model
+                    if settings.llm_provider == "groq"
+                    else settings.anthropic_model
+                )
+            ),
         )
 
         logger.info("Weekly summary generated:\n%s", summary_text)
