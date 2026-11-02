@@ -1,7 +1,9 @@
 """Transform the raw CoinGecko response into a tabular DataFrame
 One row per (coin_id, currency) combination, ready to validate and load into PostgreSQL.
-The `collected_at` timestamp is used to ensure that all rows from the same pipeline run share the same timestamp,
-allowing the UNIQUE constraint (coin_id, currency, collected_at) in the database to serve as a real protection against duplicates
+The `collected_at` timestamp is used to ensure that all rows from the same
+pipeline run share the same timestamp, allowing the UNIQUE constraint
+(coin_id, currency, collected_at) in the database to serve as a real
+protection against duplicates.
 
 Extract data from the public CoinGecko API
 Official documentation of the endpoint used:

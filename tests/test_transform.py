@@ -17,6 +17,11 @@ def make_settings() -> Settings:
         request_timeout_seconds=15,
         anthropic_api_key=None,
         anthropic_model="claude-haiku-4-5-20251001",
+        gemini_api_key=None,
+        gemini_model="gemini-2.5-flash-lite",
+        groq_api_key=None,
+        groq_model="openai/gpt-oss-20b",
+        llm_provider="anthropic",
     )
 
 
