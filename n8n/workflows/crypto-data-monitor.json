@@ -25,7 +25,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT COALESCE(\n  EXTRACT(EPOCH FROM (NOW() - MAX(collected_at))) / 3600,\n  9999\n)::float8 AS horas_sin_datos\nFROM crypto_market_snapshot;",
+        "query": "SELECT COALESCE(\n  EXTRACT(EPOCH FROM (NOW() - MAX(collected_at))) / 3600,\n  9999\n)::float8 AS horas_sin_datos,\n       MAX(collected_at) AS ultima_fecha\nFROM crypto_market_snapshot;",
         "options": {}
       },
       "type": "n8n-nodes-base.postgres",
@@ -89,8 +89,8 @@
     },
     {
       "parameters": {
-        "chatId": "6175144308",
-        "text": "hi im conected",
+        "chatId": "={{ $credentials.telegramApi.chatId }}",
+        "text": "⚠️ Crypto pipeline alert: No new data for {{ $json.horas_sin_datos }} hours. Last snapshot: {{ $json.ultima_fecha }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",

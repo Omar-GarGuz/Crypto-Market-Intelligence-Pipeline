@@ -185,9 +185,7 @@ def generate_summary(
 
 def _generate_gemini_summary(prompt: str, settings: Settings) -> str:
     if not settings.gemini_api_key:
-        raise SummaryError(
-            "Missing GEMINI_API_KEY in the .env. Create a key in Google AI Studio"
-        )
+        raise SummaryError("Missing GEMINI_API_KEY in the .env. Create a key in Google AI Studio")
 
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
