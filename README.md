@@ -305,6 +305,18 @@ systemctl list-timers | grep crypto
 
 For Kubernetes or Docker Swarm deployments, refer to the deployment documentation.
 
+## Evidence / Proof of Operation
+
+Below are screenshots showing the pipeline running end-to-end:
+
+### Dashboard (Weekly Market Summary)
+![Crypto Dashboard](assets/screenshotdashboard1.jpg)
+*Database snapshots and AI-generated weekly market summaries stored in Supabase/PostgreSQL.*
+
+### n8n Monitoring Workflow
+![n8n Workflow](assets/screenshotn8n1.jpg)
+*Self-hosted n8n container monitoring data freshness and sending Telegram alerts every 6 hours.*
+
 ## Troubleshooting
 
 ### Common Issues
