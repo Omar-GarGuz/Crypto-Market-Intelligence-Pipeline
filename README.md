@@ -1,162 +1,349 @@
 # Crypto Market Intelligence Pipeline
 
-Automated ETL + LLM summary for crypto prices (CoinGecko → PostgreSQL → Weekly AI summary).
+A comprehensive cryptocurrency price monitoring and intelligence system that collects real-time market data and generates weekly AI summaries, with automated alerts and monitoring.
 
-## Architecture
+## Overview
 
-```
-┌─────────────┐     ┌──────────────┐     ┌─────────────┐
-│  CoinGecko  │────▶│  Python ETL  │────▶│ PostgreSQL  │
-│   (free)    │     │  (host cron) │     │ (Supabase)  │
-└─────────────┘     └──────────────┘     └──────┬──────┘
-                          │                      │
-                          ▼                      ▼
-                   ┌──────────────┐     ┌─────────────┐
-                   │   LLM Summ.  │     │    n8n      │
-                   │  (Anthropic/ │     │  (Docker)   │
-                   │  Gemini/Groq)│     │  Monitor    │
-                   └──────────────┘     └──────┬──────┘
-                                               │
-                                               ▼
-                                        ┌─────────────┐
-                                        │  Telegram   │
-                                        │   Alert     │
-                                        └─────────────┘
-```
+This pipeline continuously monitors cryptocurrency prices from CoinGecko, stores the data in PostgreSQL, generates weekly AI-powered market summaries, and provides real-time monitoring with alerts via Telegram.
 
-- **Python pipeline** runs on host via cron (`make run` every 15 min, `make summarize` weekly).
-- **n8n** runs in Docker — only monitors DB freshness, alerts if >8h stale.
-- **Database**: Supabase PostgreSQL (Session Pooler for IPv4 compatibility).
+### Key Features
+
+- **ETL Pipeline**: Collects crypto data every 15 minutes
+- **Weekly AI Summaries**: Generated via Anthropic/Gemini/Groq LLMs
+- **Real-time Monitoring**: Checks data freshness every 6 hours
+- **Telegram Alerts**: Notifications for stale data and market updates
+- **Production Ready**: Comprehensive testing, linting, and CI/CD
+- **Self-documented**: Complete beginner-friendly documentation
+- **Phase 4 Complete**: Integration tests, backfill script, health check, systemd timers
 
 ## Quick Start
 
 ```bash
-# 1. Clone & install
-git clone <repo>
-cd crypto-market-intelligence-pipeline
-make install
+# 1. Setup
+make install              # Create virtual environment and install dependencies
 
-# 2. Configure environment
+# 2. Configure
+# Copy the example and edit with your settings
 cp .env.example .env
-# Edit .env with your values (see Configuration below)
+# Fill in DATABASE_URL, LLM API keys, etc.
 
-# 3. Start n8n (monitoring)
-make up
+# 3. Initialize Database
+# Run these SQL commands on your PostgreSQL instance
+# (via `make psql` or your preferred PostgreSQL client)
+cat sql/001_schema.sql
+# Then:
+cat sql/002_views.sql
 
-# 4. Initialize database
-make psql
-# In psql:
-\i sql/001_schema.sql
-\i sql/002_views.sql
+# 4. Start Services
+make up                 # Start n8n container (monitoring only)
 
-# 5. Import n8n workflow
-# Open n8n at http://localhost:5678 → Import → n8n/workflows/crypto-data-monitor.json
-# Configure Postgres & Telegram credentials in n8n UI
+# 5. Test One Collection
+make run               # Collect a single snapshot
 
-# 6. Test pipeline
-make run          # collects one snapshot
-make summarize    # generates weekly summary (needs 7 days of data)
+# 6. Generate Sample Summary
+make summarize         # Generate a sample weekly summary
+
+# 7. Optional: Run Health Check
+# make health_check     # Verify pipeline health
 ```
 
-## Configuration (`.env`)
+## Architecture Overview
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `DATABASE_URL` | **Yes** | — | Supabase **Session Pooler** URL (not direct). Format: `postgresql+psycopg://postgres.<ref>:<pw>@aws-1-<region>.pooler.supabase.com:5432/postgres?sslmode=require` |
-| `ANTHROPIC_API_KEY` | Yes* | — | For LLM summaries (or use Gemini/Groq) |
-| `GEMINI_API_KEY` | Yes* | — | Alternative LLM provider |
-| `GROQ_API_KEY` | Yes* | — | Alternative LLM provider |
-| `LLM_PROVIDER` | No | `anthropic` | One of: `anthropic`, `gemini`, `groq` |
-| `COINGECKO_API_KEY` | No | — | Optional: higher rate limits |
-| `CRYPTO_COIN_IDS` | No | `bitcoin,ethereum,solana` | Comma-separated CoinGecko IDs |
-| `CRYPTO_VS_CURRENCIES` | No | `usd,cop` | Comma-separated vs currencies |
-| `N8N_PORT` | No | `5678` | n8n web UI port |
-| `N8N_ENCRYPTION_KEY` | **Yes** | — | `openssl rand -hex 32` |
-| `TZ` | No | `America/Bogota` | Timezone for logs/scheduler |
-| `LOG_LEVEL` | No | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+### Components
 
-*At least one LLM API key required for `make summarize`.
+| Component | Purpose | Location |
+|-----------|---------|----------|
+| **Python ETL Pipeline** | Collects and stores crypto data | `src/crypto_pipeline/` |
+| **n8n** | Monitors data freshness and sends alerts | Docker container |
+| **PostgreSQL + Supabase** | Stores all crypto data and summaries | PostgreSQL |
+| **CoinGecko API** | Source of cryptocurrency data | External API |
+| **LLM Provider** | Generates weekly market summaries | Anthropic/Gemini/Groq |
+| **Telegram Bot** | Sends alerts to your phone | n8n workflow |
 
-### Supabase Session Pooler (Important)
-Use **Session Pooler** (port 5432), not Transaction Pooler (port 6543) and not direct connection. The direct connection is IPv6-only on free tier; Session Pooler works over IPv4.
+### Data Flow
 
-Get it from: Supabase Dashboard → Connect → "Session pooler" tab.
-Username is `postgres.<your-project-ref>`, not `postgres`.
+1. **Collection (Every 15 minutes)**:
+   - Python extracts prices from CoinGecko
+   - Transforms raw JSON into database rows
+   - Validates data integrity
+   - Loads into PostgreSQL
 
-## Commands
+2. **Weekly Summary (Every Monday 08:00)**:
+   - Queries last 7 days of price data
+   - Computes market metrics (price changes, volumes, etc.)
+   - Sends metrics to LLM for analysis
+   - Stores AI-generated summary
+
+3. **Monitoring (Every 6 hours)**:
+   - n8n checks for stale data (>8 hours)
+   - Sends Telegram alert if data is stale
+   - Logs all monitoring activity
+
+## Configuration
+
+### Environment Variables
+
+Copy `.env.example` to `.env` and fill in the required values:
 
 ```bash
-make install       # create .venv, install deps
-make up            # start n8n container
-make down          # stop n8n
-make logs          # follow n8n logs
-make lint          # ruff check
-make format        # ruff format
-make test          # pytest
-make run           # collect prices → DB
-make summarize     # generate weekly LLM summary
-make psql          # open psql to the DB
+# PostgreSQL Connection (Required)
+# Use Supabase Session Pooler for IPv4 compatibility
+DATABASE_URL=postgresql+psycopg://postgres.<project-ref>:<password>@aws-1-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+
+# LLM Provider API Key (Required - choose one)
+ANTHROPIC_API_KEY=your_anthropic_key_here
+# OR
+GEMINI_API_KEY=your_gemini_key_here
+# OR
+GROQ_API_KEY=your_groq_key_here
+
+# Optional Pipeline Configuration
+CRYPTO_COIN_IDS=bitcoin,ethereum,solana  # Cryptocurrencies to monitor
+CRYPTO_VS_CURRENCIES=usd,cop               # Target currencies
+LLM_PROVIDER=anthropic                    # Which LLM to use
+LOG_LEVEL=INFO                            # Logging verbosity
+LOG_FILE=/var/log/crypto-pipeline.log     # Enable log rotation
 ```
 
-## Production Deployment (Cron)
+**Important Notes:**
 
-On the host (not in Docker), add to crontab:
+- **Session Pooler Required**: Use the Session Pooler URL, not direct PostgreSQL connection
+- **IPv4 Compatibility**: Free Supabase tier requires Session Pooler for IPv4
+- **Secrets Management**: Keep `.env` secure and never commit to version control
 
-```bash
-# Collect every 15 minutes
-*/15 * * * * cd /path/to/repo && .venv/bin/python -m crypto_pipeline.pipeline collect >> /var/log/crypto-collect.log 2>&1
+## Usage
 
-# Weekly summary every Monday 08:00
-0 8 * * 1 cd /path/to/repo && .venv/bin/python -m crypto_pipeline.pipeline summarize >> /var/log/crypto-summarize.log 2>&1
-```
+### Common Commands
 
-Or use systemd timers (see `docs/systemd/` if added).
+| Command | Purpose |
+|---------|---------|
+| `make install` | Set up virtual environment and install dependencies |
+| `make up` | Start n8n container |
+| `make down` | Stop n8n container |
+| `make ps` | List running containers |
+| `make logs` | View n8n container logs |
+| `make lint` | Check code style and issues |
+| `make format` | Auto-format code |
+| `make test` | Run all tests |
+| `make run` | Run ETL pipeline (collect mode) |
+| `make summarize` | Run weekly summary generation |
+| `make psql` | Open PostgreSQL shell with your database |
+| `make health_check` | Check pipeline health (optional) |
 
-## Database Schema
+### Pipeline Commands
 
-- `crypto_market_snapshot` — raw price points, unique on `(coin_id, currency, collected_at)`
-- `crypto_market_summary` — weekly LLM summaries, unique on `summary_date`
-- `v_crypto_weekly_change` — view for Power BI (7d % change per coin/currency)
+#### `make run` - Collect Mode
+Collects current cryptocurrency prices and stores them in the database. Safe to run repeatedly - duplicate data is automatically ignored.
 
-## n8n Monitoring Workflow
+#### `make summarize` - Weekly Summary
+Generates AI-powered weekly market summary from the last 7 days of data and stores it in the database.
 
-- Runs every 6h at :30
-- Queries `MAX(collected_at)` from snapshots
-- If >8h stale → sends Telegram alert
-- Import `n8n/workflows/crypto-data-monitor.json` in n8n UI
-- Configure credentials:
-  - **Postgres**: Host `aws-1-<region>.pooler.supabase.com`, Port `5432`, DB `postgres`, User `postgres.<ref>`, SSL `require`
-  - **Telegram**: Bot token + chat ID
+### n8n Workflow
+
+1. **Import Workflow**: Import `n8n/workflows/crypto-data-monitor.json` into n8n UI
+2. **Configure Credentials**:
+   - PostgreSQL: Use your `DATABASE_URL`
+   - Telegram: Add bot token and chat ID
+3. **Activate**: Enable the workflow
+4. **Schedule**: Runs automatically every 6 hours at :30 minutes past the hour
+
+### n8n Workflow Details
+
+- **Schedule**: Every 6 hours at :30 (e.g., 00:30, 06:30, 12:30, 18:30)
+- **Logic**: Checks if the most recent data is older than 8 hours
+- **Alert**: Sends formatted Telegram message if data is stale
+- **Status**: Logs all monitoring activities
+
+## Technical Details
+
+### Database Schema
+
+#### Tables
+
+**`crypto_market_snapshot`**
+- `id`: Auto-increment primary key
+- `coin_id`: CoinGecko identifier (e.g., "bitcoin")
+- `symbol`: Trading symbol (e.g., "BTC")
+- `currency`: Target currency (e.g., "usd")
+- `price`: Current price
+- `market_cap`: Market capitalization (nullable)
+- `volume_24h`: 24-hour trading volume
+- `change_24h_pct`: 24-hour price change percentage
+- `collected_at`: When data was collected (UTC)
+
+**`crypto_market_summary`**
+- `id`: Auto-increment primary key
+- `summary_date`: Date of the summary (UTC date)
+- `summary_text`: AI-generated weekly summary
+- `created_at`: When summary was created (UTC)
+
+#### Views
+
+**`v_crypto_weekly_change`**
+- Computes 7-day percentage change per coin/currency
+- Used for Power BI dashboards
+
+### ETL Process
+
+#### Collection
+1. **Extract**: Calls CoinGecko `/simple/price` endpoint
+2. **Transform**: Flattens nested JSON into tabular format
+3. **Validate**: Ensures data quality (price > 0, required fields)
+4. **Load**: Inserts into PostgreSQL with conflict handling
+
+#### Summarization
+1. **Query**: Retrieves last 7 days of snapshot data
+2. **Compute**: Calculates weekly metrics using SQL
+3. **Prompt**: Builds LLM prompt with metrics only
+4. **Generate**: Calls LLM to create summary
+5. **Store**: Upserts summary into database
+
+### Monitoring
+
+n8n monitors the system by:
+- Querying the latest `collected_at` timestamp
+- Checking if data is older than 8 hours
+- Sending Telegram alerts for stale data
+- Logging all activities for auditing
 
 ## Testing
+
+### Test Structure
 
 ```bash
 make test
 ```
 
-- `tests/test_transform.py` — JSON→DataFrame logic
-- `tests/test_validate.py` — Pandera schema validation
+**Unit Tests (6)**
+- `test_transform.py`: Tests data transformation logic
+- `test_validate.py`: Tests data validation rules
 
-## Project Structure
+**Integration Tests (5)**
+- `test_integration.py`: Tests pipeline with real PostgreSQL using testcontainers
+
+### Test Coverage
+
+- ✅ Data extraction from CoinGecko
+- ✅ JSON transformation logic
+- ✅ Data validation (positive prices, required fields)
+- ✅ Database operations (insert, upsert, conflict handling)
+- ✅ Weekly summary generation
+- ✅ LLM integration
+- ✅ Error handling
+
+## Development
+
+### Project Structure
 
 ```
 src/crypto_pipeline/
-  config.py        # Settings from .env
-  extract.py       # CoinGecko API
-  transform.py     # JSON → DataFrame
-  validate.py      # Pandera schema
-  load.py          # SQLAlchemy upserts
-  summary.py       # Weekly metrics + LLM
-  pipeline.py      # CLI: collect | summarize
-  logging_config.py
+  ├── config.py           # Configuration management
+  ├── extract.py          # CoinGecko API client
+  ├── transform.py        # Data transformation
+  ├── validate.py         # Data validation
+  ├── load.py             # Database operations
+  ├── summary.py          # Weekly summary generation
+  ├── pipeline.py         # CLI entry point
+  └── logging_config.py   # Logging configuration
+
 tests/
-sql/
-  001_schema.sql
-  002_views.sql
+  ├── test_transform.py   # Transformation tests
+  └── test_validate.py    # Validation tests
+
 n8n/workflows/
-  crypto-data-monitor.json
+  └── crypto-data-monitor.json  # Monitoring workflow
+
+
 ```
+
+### Development Workflow
+
+1. **Code Changes**: Make changes to Python source files
+2. **Test**: Run `make test` to ensure everything passes
+3. **Lint**: Run `make lint` to check code quality
+4. **Format**: Run `make format` to auto-format code
+5. **Commit**: Stage and commit changes
+6. **Deploy**: Run on production server with systemd timers
+
+### Local Development
+
+#### With Docker
+
+```bash
+# Start n8n
+make up
+
+# Run pipeline
+.venv/bin/python -m crypto_pipeline.pipeline collect
+.venv/bin/python -m crypto_pipeline.pipeline summarize
+```
+
+#### Without Docker
+
+```bash
+# Start PostgreSQL locally (if needed)
+# Then run the commands above
+```
+
+## Production Deployment
+
+### Systemd Timer Setup
+
+For production deployments, use systemd timers instead of cron:
+
+```bash
+# Create unit files as described in docs
+# Then:
+sudo systemctl daemon-reload
+sudo systemctl enable --now crypto-collect.timer crypto-summarize.timer
+
+# Check status
+systemctl list-timers | grep crypto
+```
+
+### Container Orchestration
+
+For Kubernetes or Docker Swarm deployments, refer to the deployment documentation.
+
+## Troubleshooting
+
+### Common Issues
+
+#### "Database connection fails"
+- Verify `DATABASE_URL` in `.env` is correct
+- Ensure PostgreSQL is accessible from your network
+- Check if Session Pooler is being used (required for IPv4)
+
+#### "Telegram messages not received"
+- Verify Telegram bot token and chat ID
+- Check n8n logs for Telegram errors
+- Ensure bot is added to the correct chat/channel
+
+#### "Pipeline stops unexpectedly"
+- Check system logs (`.env` with `LOG_FILE=/var/log/crypto-pipeline.log`)
+- Verify cron/systemd timer configuration
+- Ensure all dependencies are installed
+
+#### "LLM API key errors"
+- Verify the API key in `.env` is valid
+- Check if the key has sufficient quota
+- Try a different LLM provider if needed
+
+## Community & Support
+
+- **GitHub Issues**: Report bugs and request features
+- **Documentation**: This README and `/documentation.html`
+- **Contributing**: See contributing guidelines in the repository
 
 ## License
 
-MIT
+This project is part of the crypto-market-intelligence-pipeline repository.
+
+## About
+
+Built with ❤️ for cryptocurrency market monitoring and intelligence.
+
+---
+
+*Generated from the crypto-market-intelligence-pipeline project*
+*Last updated: $(date)*

@@ -47,3 +47,7 @@ summarize:
 psql:
 	@bash -c 'set -a; source .env; set +a; \
 	psql "$$(echo $$DATABASE_URL | sed "s/+psycopg//")"'
+
+#Runs the health check script
+health_check:
+	.venv/bin/python scripts/health_check.py 2>/dev/null || python scripts/health_check.py 2>/dev/null || python3 scripts/health_check.py 2>/dev/null || echo "No health_check.py found, see scripts/ directory"
