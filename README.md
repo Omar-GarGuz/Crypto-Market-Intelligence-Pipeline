@@ -313,9 +313,15 @@ Below are screenshots showing the pipeline running end-to-end:
 ![Crypto Dashboard](assets/screenshotdashboard1.jpg)
 *Database snapshots and AI-generated weekly market summaries stored in Supabase/PostgreSQL.*
 
+![Crypto Dashboard — Updated](assets/screenshotdashboard2.jpg)
+*Additional dashboard evidence showing updated market data.*
+
 ### n8n Monitoring Workflow
 ![n8n Workflow](assets/screenshotn8n1.jpg)
 *Self-hosted n8n container monitoring data freshness and sending Telegram alerts every 6 hours.*
+
+![n8n Workflow — Updated](assets/screenshotn8n2.jpg)
+*Additional n8n monitoring evidence showing updated Telegram alerting logic.*
 
 ## Troubleshooting
 
