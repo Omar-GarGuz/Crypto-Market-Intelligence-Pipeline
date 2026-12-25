@@ -27,5 +27,8 @@ n8n/.n8n/
 .vscode/
 .idea/
 
+#AI assistant instructions - do not track
+AGENTS.md
+
 #Docker
 *.log
